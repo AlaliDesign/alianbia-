@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="الأنبياء والرسل">
+    <meta name="theme-color" content="#0b1026">
+    <title>الأنبياءُ والرُّسُل عليهم السلام - العلالي للبرمجة</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --font-amiri: 'Amiri', 'Traditional Arabic', serif;
+            --font-tajawal: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; min-height: 100vh; width: 100%;
+            background: radial-gradient(circle at 50% 35%, #161d3d 0%, #0f1530 55%, #0b1026 100%);
+            color: #f8fafc; font-family: var(--font-tajawal);
+            overflow-x: hidden; user-select: none;
+        }
+        .font-amiri { font-family: var(--font-amiri); }
+        #starfield { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        .star {
+            position: absolute; background: #fffbeb; border-radius: 50%;
+            animation: twinkle var(--d, 4s) ease-in-out infinite; opacity: 0.4;
+        }
+        @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.85); } 50% { opacity: 0.9; transform: scale(1.2); } }
+        .gold-title-glow { color: #fffbeb; text-shadow: 0 2px 16px rgba(245, 208, 97, 0.55); }
+        .gold-text-glow { color: #f5d061; text-shadow: 0 0 14px rgba(245, 208, 97, 0.85), 0 0 32px rgba(212, 175, 55, 0.6); }
+        .brand-badge {
+            position: fixed; top: 14px; left: 14px; z-index: 40;
+            background: rgba(15, 21, 51, 0.88); backdrop-filter: blur(8px);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 12px rgba(212, 175, 55, 0.2);
+        }
+        .wheel-wrapper { position: relative; width: 92vw; max-width: 465px; aspect-ratio: 1 / 1; margin: 0 auto; }
+        .prophet-node { cursor: pointer; }
+        .prophet-node text { font-family: var(--font-amiri); fill: #cbd5e1; transition: fill 0.25s ease, filter 0.25s ease; }
+        .prophet-node:hover text { fill: #f5d061; filter: drop-shadow(0 0 6px rgba(245, 208, 97, 0.9)); }
+        .prophet-node.active text {
+            fill: #f5d061; font-weight: 700;
+            filter: drop-shadow(0 0 8px rgba(245, 208, 97, 1)) drop-shadow(0 0 16px rgba(212, 175, 55, 0.95));
+        }
+        #golden-pointer { transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: 500px 500px; pointer-events: none; }
+        #golden-pointer.spinning { transition: transform 2.3s cubic-bezier(0.15, 0.85, 0.25, 1); }
+        @keyframes quranGlow { 0%, 100% { filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.5)); } 50% { filter: drop-shadow(0 0 18px rgba(245, 208, 97, 0.95)); } }
+        #center-quran-btn { cursor: pointer; animation: quranGlow 3.5s ease-in-out infinite; }
+        @keyframes speakPulse {
+            0% { box-shadow: 0 0 0 0 rgba(245, 208, 97, 0.75); }
+            70% { box-shadow: 0 0 0 12px rgba(245, 208, 97, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 208, 97, 0); }
+        }
+        .speaking-active { animation: speakPulse 1.1s infinite; background-color: rgba(212, 175, 55, 0.35) !important; border-color: #f5d061 !important; color: #fffbeb !important; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: rgba(11, 16, 38, 0.6); }
+        ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.45); border-radius: 9999px; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between pt-14 sm:pt-5 pb-4 px-3 sm:px-6">
+    <!-- خلفية النجوم المتلألئة -->
+    <div id="starfield"></div>
+
+    <!-- شارة التوقيع الثابتة في أعلى يسار الصفحة -->
+    <div class="brand-badge px-3 py-1 rounded-full flex items-center gap-1.5">
+        <span class="text-[#f5d061] text-xs">✦</span>
+        <span class="font-amiri text-sm sm:text-base font-bold text-[#f5d061] gold-title-glow tracking-wide">العلالي للبرمجة</span>
+    </div>
+
+    <!-- الشريط العلوي والعنوان -->
+    <header class="relative z-20 w-full max-w-xl flex flex-col items-center text-center">
+        <nav class="w-full flex flex-wrap items-center justify-center sm:justify-between gap-1.5 mb-2 px-1">
+            <div class="flex items-center gap-1.5">
+                <button id="sound-toggle" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-[#d4af37]/40 text-[#f5d061] text-xs font-medium transition active:scale-95">
+                    <span id="sound-icon">🔊</span><span id="sound-label">الصوت: مفعّل</span>
+                </button>
+                <button id="fullscreen-toggle" type="button" title="ملء الشاشة" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-[#d4af37]/40 text-[#f5d061] text-xs transition active:scale-95">
+                    <svg id="fs-enter-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                    <svg id="fs-exit-icon" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9V4H4m5 5L3 3m12 6h5V4m-5 5l6-6M9 15v5H4m5-5l-6 6m12-6h5v5m-5-5l6 6"/></svg>
+                    <span class="hidden sm:inline">ملء الشاشة</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button id="open-search-btn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-[#d4af37]/40 text-[#f5d061] text-xs transition active:scale-95">
+                    <span>🔍</span><span>بحث</span>
+                </button>
+                <button id="random-btn" type="button" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-[#b8860b] to-[#d4af37] hover:from-[#d4af37] hover:to-[#f5d061] text-[#0b1026] text-xs font-extrabold shadow-lg transition active:scale-95">
+                    <span>✨</span><span>قصة عشوائية</span>
+                </button>
+            </div>
+        </nav>
+
+        <h1 class="font-amiri text-3xl sm:text-5xl font-bold gold-title-glow tracking-wide mb-0.5">الأنبياءُ والرُّسُل عليهم السلام</h1>
+        <p class="font-amiri text-xs sm:text-base text-slate-300/95 max-w-lg px-2">
+            ﴿لَقَدْ كَانَ فِي قَصَصِهِمْ عِبْرَةٌ لِّأُولِي الْأَلْبَابِ﴾ <span class="text-[#f5d061]">[يوسف: ١١١]</span>
+        </p>
+    </header>
+
+    <!-- العجلة الفلكية الدائرية للأنبياء الـ 25 -->
+    <main class="relative z-10 w-full flex flex-col items-center justify-center my-1">
+        <div id="wheel-container" class="wheel-wrapper">
+            <svg id="prophets-wheel-svg" viewBox="0 0 1000 1000" class="w-full h-full drop-shadow-[0_0_32px_rgba(212,175,55,0.2)]">
+                <defs>
+                    <linearGradient id="goldBorderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#f5d061"/><stop offset="50%" stop-color="#d4af37"/><stop offset="100%" stop-color="#fef08a"/>
+                    </linearGradient>
+                    <radialGradient id="wheelBgGrad" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#1a234a"/><stop offset="70%" stop-color="#101736"/><stop offset="100%" stop-color="#0b1026"/>
+                    </radialGradient>
+                    <linearGradient id="pointerGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+                        <stop offset="0%" stop-color="#d4af37" stop-opacity="0.95"/><stop offset="65%" stop-color="#f5d061" stop-opacity="0.95"/><stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
+                    </linearGradient>
+                    <linearGradient id="quranCoverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#14532d"/><stop offset="50%" stop-color="#064e3b"/><stop offset="100%" stop-color="#022c22"/>
+                    </linearGradient>
+                    <linearGradient id="quranPagesGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#fef3c7"/><stop offset="48%" stop-color="#fffbeb"/><stop offset="50%" stop-color="#d4af37"/><stop offset="52%" stop-color="#fffbeb"/><stop offset="100%" stop-color="#fde68a"/>
+                    </linearGradient>
+                    <filter id="pointerGlow" x="-30%" y="-30%" width="160%" height="160%">
+                        <feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                </defs>
+
+                <!-- دوائر العجلة الفلكية -->
+                <circle cx="500" cy="500" r="485" fill="url(#wheelBgGrad)" stroke="url(#goldBorderGrad)" stroke-width="4.5"/>
+                <circle cx="500" cy="500" r="474" fill="none" stroke="#f5d061" stroke-opacity="0.28" stroke-width="1.2"/>
+                <circle cx="500" cy="500" r="345" fill="none" stroke="#d4af37" stroke-opacity="0.28" stroke-width="1.4" stroke-dasharray="5 5"/>
+                <circle cx="500" cy="500" r="185" fill="#0b1026" stroke="url(#goldBorderGrad)" stroke-width="2.5" stroke-opacity="0.85"/>
+
+                <!-- مجموعة أسماء الأنبياء -->
+                <g id="prophets-ring-group"></g>
+
+                <!-- المؤشر الذهبي المضيء -->
+                <g id="golden-pointer" filter="url(#pointerGlow)">
+                    <polygon id="pointer-beam" points="500,492 900,500 500,508" fill="url(#pointerGrad)" opacity="0.92"/>
+                    <line id="pointer-core" x1="500" y1="500" x2="905" y2="500" stroke="#fffbeb" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle id="pointer-tip" cx="905" cy="500" r="5.5" fill="#f5d061"/>
+                </g>
+
+                <!-- المصحف الشريف المفتوح في المنتصف -->
+                <g id="center-quran-btn" role="button" aria-label="اختر قصة نبي عشوائية">
+                    <circle cx="500" cy="500" r="82" fill="#121838" stroke="url(#goldBorderGrad)" stroke-opacity="0.75" stroke-width="2.2"/>
+                    <circle cx="500" cy="500" r="72" fill="none" stroke="#f5d061" stroke-opacity="0.3" stroke-width="1" stroke-dasharray="3 3"/>
+                    <path d="M500 436 L500 449 M477 443 L484 454 M523 443 L516 454" stroke="#f5d061" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M462 538 L500 516 L538 538 M471 542 L500 523 L529 542" stroke="url(#goldBorderGrad)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                    <path d="M443 474 Q472 465 500 478 Q528 465 557 474 L557 524 Q528 516 500 528 Q472 516 443 524 Z" fill="url(#quranCoverGrad)" stroke="url(#goldBorderGrad)" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M449 471 Q474 462 500 475 Q526 462 551 471 L551 519 Q526 511 500 523 Q474 511 449 519 Z" fill="url(#quranPagesGrad)" stroke="#d4af37" stroke-width="1.2" stroke-linejoin="round"/>
+                    <line x1="500" y1="475" x2="500" y2="523" stroke="#b45309" stroke-width="1.5"/>
+                    <g stroke="#b45309" stroke-opacity="0.65" stroke-width="1.4" stroke-linecap="round">
+                        <path d="M459 481 Q477 477 492 482"/><path d="M459 490 Q477 486 492 491"/><path d="M459 499 Q477 495 492 500"/><path d="M459 508 Q477 504 492 509"/>
+                        <path d="M508 482 Q523 477 541 481"/><path d="M508 491 Q523 486 541 490"/><path d="M508 500 Q523 495 541 499"/><path d="M508 509 Q523 504 541 508"/>
+                    </g>
+                    <path d="M500 523 L496 539 L500 536 L504 539 Z" fill="#f5d061"/>
+                </g>
+            </svg>
+        </div>
+    </main>
+
+    <!-- البطاقة السفلية التفاعلية -->
+    <footer class="relative z-20 w-full max-w-xl flex flex-col items-center text-center">
+        <div class="w-full flex items-center justify-center gap-2 sm:gap-5">
+            <button id="prev-btn" type="button" aria-label="النبي السابق" class="p-2.5 rounded-full bg-white/5 hover:bg-[#d4af37]/20 border border-[#d4af37]/40 text-[#f5d061] transition active:scale-90 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </button>
+
+            <div class="flex-1 min-w-0 flex flex-col items-center">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <div id="selected-name-display" class="font-amiri text-3xl sm:text-4xl font-bold gold-text-glow leading-tight">مُحَمَّدٌ ﷺ</div>
+                    <button id="speak-now-btn" type="button" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#d4af37]/15 hover:bg-[#d4af37]/30 border border-[#d4af37]/50 text-[#f5d061] text-xs font-bold transition active:scale-95">
+                        <span>🔊</span><span>استماع</span>
+                    </button>
+                </div>
+                <div id="selected-title-subtitle" class="text-xs sm:text-sm font-semibold text-amber-200/90 mt-0.5">خاتم الأنبياء والمرسلين</div>
+                <div id="selected-number-display" class="text-xs font-semibold tracking-widest text-[#f5d061]/80 mt-0.5" dir="ltr">٢٥ / ٢٥</div>
+            </div>
+
+            <button id="next-btn" type="button" aria-label="النبي التالي" class="p-2.5 rounded-full bg-white/5 hover:bg-[#d4af37]/20 border border-[#d4af37]/40 text-[#f5d061] transition active:scale-90 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+        </div>
+
+        <div class="w-full bg-[#111738]/90 backdrop-blur-md border border-[#d4af37]/30 rounded-2xl p-3 sm:p-4 mt-2 shadow-xl text-right">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-[#f5d061] flex items-center gap-1.5"><span>✦</span><span>نبذة ومواقف من دعوته</span></span>
+                <div class="flex items-center gap-1.5">
+                    <button id="open-stories-modal-btn" type="button" class="px-3 py-1 rounded-full bg-gradient-to-r from-[#b8860b] to-[#d4af37] hover:from-[#d4af37] hover:to-[#f5d061] text-[#0b1026] text-xs font-extrabold shadow transition active:scale-95">
+                        📜 القصص والمواقف
+                    </button>
+                    <button id="open-bio-modal-btn" type="button" class="px-3 py-1 rounded-full bg-white/10 hover:bg-[#d4af37]/25 border border-[#d4af37]/50 text-[#f5d061] text-xs font-bold transition active:scale-95">
+                        📖 السيرة والبطاقة
+                    </button>
+                </div>
+            </div>
+            <p id="selected-summary" class="text-xs sm:text-sm text-slate-200 leading-relaxed line-clamp-2"></p>
+        </div>
+    </footer>
+
+    <!-- إشعار عائم -->
+    <div id="toast-banner" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#161d3d] border border-[#d4af37]/60 text-[#f5d061] text-xs font-medium shadow-2xl text-center max-w-[90vw]"></div>
+
+    <!-- النافذة الموسّعة ذات التبويبين (القصص والمواقف + السيرة والبطاقة) -->
+    <div id="prophet-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-black/80 backdrop-blur-sm">
+        <div class="relative w-full max-w-xl max-h-[90vh] flex flex-col bg-[#0f1533] border border-[#d4af37]/50 rounded-3xl p-4 sm:p-6 shadow-2xl text-right">
+            <!-- رأس النافذة -->
+            <div class="flex items-center justify-between pb-3 border-b border-[#d4af37]/25">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="modal-badge" class="px-2.5 py-1 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/45 text-[#f5d061] text-xs font-bold" dir="ltr">٢٥ / ٢٥</span>
+                    <h2 id="modal-name-title" class="font-amiri text-2xl sm:text-3xl font-bold gold-text-glow">مُحَمَّدٌ ﷺ</h2>
+                    <button id="modal-speak-btn" type="button" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#d4af37]/20 hover:bg-[#d4af37]/35 border border-[#d4af37]/45 text-[#f5d061] text-xs font-bold transition active:scale-95">
+                        <span>🔊</span><span>نطق الاسم</span>
+                    </button>
+                </div>
+                <button id="close-prophet-modal" type="button" class="p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- أزرار التبويبين -->
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-white/5 border border-white/10 my-3 shrink-0">
+                <button id="tab-btn-stories" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-[#b8860b] to-[#d4af37] text-[#0b1026] shadow transition">
+                    📜 القصص والمواقف
+                </button>
+                <button id="tab-btn-bio" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-[#f5d061] transition">
+                    📖 السيرة والبطاقة
+                </button>
+            </div>
+
+            <!-- محتوى التبويب الأول: القصص والمواقف -->
+            <div id="tab-panel-stories" class="overflow-y-auto py-1 space-y-3.5 pr-1 flex-1"></div>
+
+            <!-- محتوى التبويب الثاني: السيرة والبطاقة -->
+            <div id="tab-panel-bio" class="hidden overflow-y-auto py-1 space-y-3 pr-1 flex-1">
+                <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                    <h3 class="text-xs sm:text-sm font-bold text-[#f5d061] mb-1">١) النسب واللقب</h3>
+                    <p id="modal-lineage" class="text-sm text-slate-100 leading-loose"></p>
+                </section>
+                <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                    <h3 class="text-xs sm:text-sm font-bold text-[#f5d061] mb-1">٢) القوم والمكان</h3>
+                    <p id="modal-people" class="text-sm text-slate-100 leading-loose"></p>
+                </section>
+                <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                    <h3 class="text-xs sm:text-sm font-bold text-[#f5d061] mb-1">٣) المعجزات وأبرز الأحداث</h3>
+                    <p id="modal-miracles" class="text-sm text-slate-200 leading-loose"></p>
+                </section>
+                <section class="bg-[#d4af37]/10 rounded-2xl p-3.5 border border-[#d4af37]/30">
+                    <h3 class="text-xs sm:text-sm font-bold text-[#f5d061] mb-1">٤) الشاهد القرآني</h3>
+                    <p id="modal-quran" class="font-amiri text-base sm:text-lg text-amber-100 leading-loose"></p>
+                </section>
+            </div>
+
+            <!-- شريط التنقل السفلي داخل النافذة -->
+            <div class="pt-3 mt-2 border-t border-[#d4af37]/25 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <button id="modal-prev-btn" type="button" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-[#d4af37]/20 border border-[#d4af37]/35 text-[#f5d061] text-xs font-bold">→ السابق</button>
+                    <button id="modal-next-btn" type="button" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-[#d4af37]/20 border border-[#d4af37]/35 text-[#f5d061] text-xs font-bold">التالي ←</button>
+                </div>
+                <button id="copy-bio-btn" type="button" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#d4af37]/20 hover:bg-[#d4af37]/35 border border-[#d4af37]/50 text-[#f5d061] text-xs font-bold active:scale-95">
+                    <span>📋</span><span>نسخ السيرة</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة البحث السريع -->
+    <div id="search-modal" class="hidden fixed inset-0 z-50 flex items-start justify-center pt-14 p-4 bg-black/75 backdrop-blur-sm">
+        <div class="relative w-full max-w-md bg-[#0f1533] border border-[#d4af37]/45 rounded-3xl p-4 sm:p-5 shadow-2xl text-right">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-amiri text-xl font-bold text-[#f5d061]">البحث في الأنبياء والقصص</h2>
+                <button id="close-search-modal" type="button" class="p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <input id="search-input" type="text" placeholder="ابحث باسم النبي أو القصة أو القوم (مثلاً: الطوفان، الإسراء)..."
+                class="w-full bg-white/5 border border-[#d4af37]/45 focus:border-[#f5d061] rounded-2xl py-2.5 px-4 text-sm text-amber-50 placeholder-slate-400 focus:outline-none mb-3">
+            <div id="search-results" class="max-h-64 overflow-y-auto divide-y divide-white/10 rounded-xl bg-white/5"></div>
+        </div>
+    </div>
+
+    <script>
+        // هيكل البيانات المدمج: [اسم العجلة, الاسم الكامل, نص النطق, اللقب, النسب, القوم والمكان, المعجزات, الشاهد القرآني, [[عنوان القصة, نص القصة, العبرة], ...]]
+        const PROPHETS_RAW = [
+            ["آدَمُ","آدَمُ عليه السلام","سيدنا آدم عليه السلام","أبو البشر",
+                "آدم عليه السلام، أبو البشر وأول الأنبياء، خلقه الله بيده ونفخ فيه من روحه وأسجد له ملائكته.",
+                "أُهبط من الجنة إلى الأرض ليكون خليفة فيها وذريته من بعده.",
+                "علّمه الله الأسماء كلها، وأسجد له الملائكة، وتاب الله عليه بعد أن أكل من الشجرة فاجتباه وهداه.",
+                "﴿إِنَّ اللَّهَ اصْطَفَىٰ آدَمَ وَنُوحًا وَآلَ إِبْرَاهِيمَ وَآلَ عِمْرَانَ عَلَى الْعَالَمِينَ﴾ [آل عمران: ٣٣]",
+                [
+                    ["سجود الملائكة وإباء إبليس","خلق الله آدم من طين ونفخ فيه من روحه، وعلّمه أسماء كل شيء فأظهر فضله على الملائكة، ثم أمرهم بالسجود له تحيةً وتكريماً فسجدوا جميعاً إلا إبليس أبى واستكبر وقال أنا خير منه.","التواضع لأمر الله أساس النجاة، والكبر والحسد سبب الطرد والهلاك."],
+                    ["الخروج من الجنة والتوبة الصادقة","أسكن الله آدم وزوجه حواء الجنة وأباح لهما ثمارها إلا شجرة واحدة، فوسوس لهما الشيطان فأكلا منها، فبادرا بالندم والاستغفار: «ربنا ظلمنا أنفسنا وإن لم تغفر لنا وترحمنا لنكونن من الخاسرين» فتاب الله عليهما.","باب التوبة مفتوح دائماً لمن اعترف بذنبه وأناب إلى ربه بصدق."]
+                ]
+            ],
+            ["إِدْرِيسُ","إِدْرِيسُ عليه السلام","سيدنا إدريس عليه السلام","الصديق النبي",
+                "إدريس بن يارد من ذرية شيث بن آدم عليهما السلام، ولقّبه الله بالصديق النبي.",
+                "بُعث في أوائل البشرية لدعوتهم إلى التوحيد وعبادة الله ونبذ الفساد.",
+                "أول من خطّ بالقلم وخاط الثياب، كان كثير العبادة والذكر، ورفعه الله مكاناً علياً.",
+                "﴿وَاذْكُرْ فِي الْكِتَابِ إِدْرِيسَ ۚ إِنَّهُ كَانَ صِدِّيقًا نَّبِيًّا * وَرَفَعْنَاهُ مَكَانًا عَلِيًّا﴾ [مريم: ٥٦-٥٧]",
+                [
+                    ["أول من خطّ بالقلم والعلم النافع","علّم الله نبيه إدريس الكتابة بالقلم والخياطة والحساب والنجوم، فكان يدعو قومه بالحكمة والموعظة الحسنة ويعلمهم تعمير الأرض بطاعة الله.","العلم والعمل الصالح يرفعان قدر صاحبهما في الدنيا والآخرة."],
+                    ["الرفعة والمكان العلي","لزم إدريس عليه السلام الصدق في القول والعمل وكثرة التسبيح والعبادة، فأكرمه الله ورفعه مكاناً علياً تشريفاً له وتكريماً.","الصدق مع الله والمداومة على الطاعة سبب الرفعة عند الله."]
+                ]
+            ],
+            ["نُوحٌ","نُوحٌ عليه السلام","سيدنا نوح عليه السلام","شيخ المرسلين",
+                "نوح بن لامك من ذرية إدريس عليه السلام، وهو أول الرسل إلى أهل الأرض وأحد أولي العزم.",
+                "بُعث إلى قومه في أرض العراق بعد ظهور الشرك وعبادة الأصنام، ودعاهم 950 عاماً.",
+                "صنع السفينة بوحي الله، فنجّاه الله ومن آمن معه من الطوفان العظيم وأغرق المكذبين.",
+                "﴿وَلَقَدْ أَرْسَلْنَا نُوحًا إِلَىٰ قَوْمِهِ فَلَبِثَ فِيهِمْ أَلْفَ سَنَةٍ إِلَّا خَمْسِينَ عَامًا﴾ [العنكبوت: ١٤]",
+                [
+                    ["تسعمائة وخمسون عاماً من الصبر والدعوة","دعا نوح قومه ليلاً ونهاراً، سراً وجهاراً، فلم يزدهم دعاؤه إلا فراراً واستكباراً، ولم يؤمن معه إلا قليل، فصبر على أذاهم وسخريتهم قروناً طويلة.","الداعية إلى الله يبذل جهده بصبر ويقين ولا يستعجل النتائج."],
+                    ["صنع السفينة والطوفان العظيم","أمر الله نوحاً بصنع السفينة في أرض يابسة فكان قومه يسخرون منه، فلما جاء أمر الله وفار التنور حمل فيها من كل زوجين اثنين والمؤمنين، فأغرق الله الكافرين ونجّى السفينة على الجودي.","نصر الله آتٍ لأوليائه مهما اشتدت سخرية المكذبين."],
+                    ["موقف ابنه ونجاة أهل الإيمان","نادى نوح ابنه ليركب السفينة فأبى وظن أن الجبل يعصمه من الماء، فحال بينهما الموج، فعلم نوح أن النجاة بالإيمان والعمل الصالح لا بمجرد النسب.","رابطة الإيمان والطاعة هي التي تُنجي العبد عند الله."]
+                ]
+            ],
+            ["هُودٌ","هُودٌ عليه السلام","سيدنا هود عليه السلام","نبي عاد",
+                "هود بن شالخ من ذرية سام بن نوح عليه السلام، نبي كريم من العرب العاربة.",
+                "أُرسل إلى قبيلة عاد الأولى بالأحقاف (بين اليمن وعُمان) الذين اغتروا بقوتهم وعبدوا الأوثان.",
+                "تحدى جبروت قومه وحيداً متوكلاً على الله، فأهلك الله عاداً بالريح الصرصر العاتية ونجّى هوداً والمؤمنين.",
+                "﴿وَإِلَىٰ عَادٍ أَخَاهُمْ هُودًا ۗ قَالَ يَا قَوْمِ اعْبُدُوا اللَّهَ مَا لَكُم مِّنْ إِلَٰهٍ غَيْرُهُ﴾ [الأعراف: ٦٥]",
+                [
+                    ["الاغترار بالقوة وتحدي هود لقومه","كانت قبيلة عاد أصحاب أجسام ضخمة وقصور مشيدة، فقالوا من أشد منا قوة، فدعاهم هود لتوحيد الله وشكر نعمه وتوكل على الله وحده أمام تهديدهم.","القوة الحقيقية هي التوكل على الله، والاغترار بالنعم يورث الهلاك."],
+                    ["سحابة العذاب والريح الصرصر","حبس الله عنهم المطر ثلاث سنين، فلما رأوا سحابة مقبلة فرحوا وظنوها مطراً، فإذا هي ريح صرصر عاتية دمّرتهم سبع ليالٍ وثمانية أيام ونجا هود ومن آمن معه.","من كذّب بآيات الله أتاه العذاب من حيث يظن النجاة."]
+                ]
+            ],
+            ["صَالِحٌ","صَالِحٌ عليه السلام","سيدنا صالح عليه السلام","نبي ثمود",
+                "صالح بن عبيد من ذرية سام بن نوح عليه السلام، نبي عربي من أوسط قومه نسباً.",
+                "أُرسل إلى قوم ثمود في الحِجر (مدائن صالح شمال غرب الجزيرة العربية) وكانوا ينحتون من الجبال بيوتاً.",
+                "أخرج الله لقومه ناقة عظيمة من صخرة صماء آيةً باهرة، فلما عقروها أخذتهم الصيحة والرجفة ونجا صالح والمؤمنون.",
+                "﴿وَإِلَىٰ ثَمُودَ أَخَاهُمْ صَالِحًا ۚ قَالَ يَا قَوْمِ اعْبُدُوا اللَّهَ مَا لَكُم مِّنْ إِلَٰهٍ غَيْرُهُ﴾ [هود: ٦١]",
+                [
+                    ["معجزة الناقة الخارجة من الصخرة","طلب قوم ثمود من صالح آية ملموسة، فدعا ربه فانشقت صخرة صماء وخرجت منها ناقة عظيمة تشرب يوماً ولهم شرب يوم معلوم، فآمن بعضهم وعاند أكثرهم.","معجزات الأنبياء حجة قاطعة لمن أراد الهداية والحق."],
+                    ["عقر الناقة ونزول الصيحة","تآمر أشقياء ثمود فعقروا الناقة واستعجلوا العذاب، فأنذرهم صالح ثلاثة أيام ثم أخذتهم الصيحة والرجفة فأصبحوا في ديارهم جاثمين ونجا صالح والمؤمنون.","الجرأة على حرمات الله سبب حلول العقوبة في الدنيا والآخرة."]
+                ]
+            ],
+            ["إِبْرَاهِيمُ","إِبْرَاهِيمُ عليه السلام","سيدنا إبراهيم عليه السلام","خليل الله وأبو الأنبياء",
+                "إبراهيم بن تارح، خليل الرحمن وأبو الأنبياء وأحد أولي العزم، ومن نسله بُعث الأنبياء.",
+                "دعا قومه في بابل بالعراق، ثم هاجر إلى الشام ومصر والحجاز وبنى الكعبة المشرفة بمكة مع ابنه إسماعيل.",
+                "جعل الله النار عليه برداً وسلاماً، وابتلاه بذبح ابنه ففداه بذبح عظيم، وأراه ملكوت السماوات والأرض.",
+                "﴿وَاتَّخَذَ اللَّهُ إِبْرَاهِيمَ خَلِيلًا﴾ [النساء: ١٢٥]",
+                [
+                    ["تحطيم الأصنام والنار برداً وسلاماً","حطّم إبراهيم أصنام قومه وترك كبيرها ليقيم عليهم الحجة العقلية، فأوقدوا له ناراً عظيمة وألقوه فيها، فأمر الله النار: «يا نار كوني برداً وسلاماً على إبراهيم» فخرج سالماً.","من نصر دين الله وحده حفظه الله وأبطل كيد أعدائه."],
+                    ["مناظرة الملك النمرود","حاجّ إبراهيم الملك المتكبر الذي ادّعى الربوبية، فقال له إبراهيم: «فإن الله يأتي بالشمس من المشرق فأت بها من المغرب» فبُهت الذي كفر وانقطعت حجته.","حجة التوحيد واضحة ساطعة تدمغ كل باطل."],
+                    ["بناء الكعبة المشرفة ونداء الحج","رفع إبراهيم وابنه إسماعيل قواعد البيت الحرام بمكة وهما يدعوان الله بالقبول، ثم أذّن إبراهيم في الناس بالحج فأجابته القلوب من كل فج عميق.","العمل الصالح المقرون بالدعاء والإخلاص يبقى أثره إلى يوم القيامة."]
+                ]
+            ],
+            ["لُوطٌ","لُوطٌ عليه السلام","سيدنا لوط عليه السلام","نبي سدوم",
+                "لوط بن هاران بن تارح، ابن أخي نبي الله إبراهيم عليه السلام وأول من آمن به وهاجر معه.",
+                "أُرسل إلى أهل سدوم وعمورة قرب البحر الميت ليدعوهم إلى التوحيد والعفاف وترك الفاحشة.",
+                "أهلك الله قريته بحجارة من سجيل وجعل عاليها سافلها، ونجّى الله لوطاً وأهله المؤمنين.",
+                "﴿وَإِنَّ لُوطًا لَّمِنَ الْمُرْسَلِينَ * إِذْ نَجَّيْنَاهُ وَأَهْلَهُ أَجْمَعِينَ﴾ [الصافات: ١٣٣-١٣٤]",
+                [
+                    ["الدعوة إلى الطهارة والعفاف","وقف لوط عليه السلام في وجه قومه الذين ابتدعوا فاحشة لم يسبقهم بها أحد من العالمين، ونصحهم بترك المنكر فأرادوا إخراجه من قريتهم لطهارته وعفافه.","الثبات على الفطرة السليمة والأخلاق واجب ولو كثر الفساد."],
+                    ["ضيوف الملائكة وهلاك القرية","جاءت الملائكة إلى لوط في صورة شباب حسان فخاف عليهم من قومه، فطمأنوه وأمروه بالخروج بأهله ليلاً، ثم قلب الله القرية وأمطرها بحجارة من سجيل.","عاقبة الفواحش والانحراف عن الفطرة الخسف والهلاك."]
+                ]
+            ],
+            ["إِسْمَاعِيلُ","إِسْمَاعِيلُ عليه السلام","سيدنا إسماعيل عليه السلام","الذبيح",
+                "إسماعيل بن إبراهيم عليهما السلام وأمه هاجر، وهو الجد الأعلى للنبي محمد ﷺ.",
+                "نشأ في مكة المكرمة عند البيت الحرام، وبُعث إلى قبيلة جرهم والعماليق وأهل اليمن.",
+                "تفجّر بئر زمزم تحت قدميه، واستسلم لأمر الله بالذبح ففداه الله، وشارك أباه في رفع قواعد الكعبة.",
+                "﴿وَاذْكُرْ فِي الْكِتَابِ إِسْمَاعِيلَ ۚ إِنَّهُ كَانَ صَادِقَ الْوَعْدِ وَكَانَ رَسُولًا نَّبِيًّا﴾ [مريم: ٥٤]",
+                [
+                    ["نبع زمزم في وادي مكة","ترك إبراهيم هاجر وابنها الرضيع إسماعيل في وادٍ غير ذي زرع بأمر الله، فلما نفد الماء وسعت هاجر بين الصفا والمروة فجّر الله زمزم تحت قدمي إسماعيل.","اليقين بالله وحسن التوكل عليه يفتح أبواب الرزق في قلب الصحراء."],
+                    ["رؤيا الذبح والاستسلام لأمر الله","رأى إبراهيم في المنام أنه يذبح ابنه إسماعيل، فعرض الأمر عليه فقال إسماعيل بثبات: «يا أبت افعل ما تؤمر ستجدني إن شاء الله من الصابرين» ففداه الله بذبح عظيم.","طاعة الله وبر الوالدين والصبر عند البلاء أعظم أسباب الفرج."]
+                ]
+            ],
+            ["إِسْحَاقُ","إِسْحَاقُ عليه السلام","سيدنا إسحاق عليه السلام","نبي الله ابن الخليل",
+                "إسحاق بن إبراهيم عليهما السلام وأمه سارة، بشّرت به الملائكة أبويه على كبر سنهما.",
+                "بُعث في أرض الشام وفلسطين يدعو إلى ملة أبيه إبراهيم وتوحيد الله وإقامة الصلاة.",
+                "وُلد بقدرة الله بعد أن بلغ أبواه من الكبر عتياً، وجعل الله في ذريته النبوة والكتاب.",
+                "﴿وَبَشَّرْنَاهُ بِإِسْحَاقَ نَبِيًّا مِّنَ الصَّالِحِينَ﴾ [الصافات: ١١٢]",
+                [
+                    ["بشارة الملائكة على الكبر","مرّت الملائكة بإبراهيم فبشّروه وزوجه سارة بغلام عليم هو إسحاق ومن وراء إسحاق يعقوب، فتعجبت سارة لكبر سنهما فقالت الملائكة: «أتعجبين من أمر الله رحمة الله وبركاته عليكم أهل البيت».","قدرة الله لا تحدّها الأسباب، ورحمته تُدخل السرور على قلوب الصابرين."],
+                    ["بركة النبوة في ذريته","نشأ إسحاق في بيت النبوة والتوحيد، وقام بالدعوة في بلاد الشام، فبارك الله في ذريته وجعل فيهم الأنبياء والملوك الصالحين.","صلاح الآباء وإخلاصهم يورث البركة في الذرية."]
+                ]
+            ],
+            ["يَعْقُوبُ","يَعْقُوبُ عليه السلام","سيدنا يعقوب عليه السلام","إسرائيل",
+                "يعقوب بن إسحاق بن إبراهيم عليهم السلام، ولقبه إسرائيل أي عبد الله، وله اثنا عشر ولداً هم الأسباط.",
+                "عاش ودعا إلى الله في أرض كنعان (فلسطين) ثم انتقل في آخر حياته إلى مصر.",
+                "صبر صبراً جميلاً على فقد ابنه يوسف حتى ابيضّت عيناه من الحزن، فارتدّ بصيراً حين أُلقي عليه قميص يوسف.",
+                "﴿وَوَهَبْنَا لَهُ إِسْحَاقَ وَيَعْقُوبَ نَافِلَةً ۖ وَكُلًّا جَعَلْنَا صَالِحِينَ﴾ [الأنبياء: ٧٢]",
+                [
+                    ["الصبر الجميل وبث الشكوى إلى الله","فُجع يعقوب بفقد أحب أبنائه يوسف ثم أخيه بنيامين، فلم ييأس من روح الله وقال: «إنما أشكو بثي وحزني إلى الله وأعلم من الله ما لا تعلمون»، حتى ردّ الله عليه بصره وأبناءه.","الصبر الجميل هو الشكوى إلى الله وحده مع حسن الظن بفرجه."],
+                    ["وصيته لأبنائه عند الموت","جمع يعقوب أبناءه عند احتضاره ليسألهم: «ما تعبدون من بعدي؟» فقالوا نعبد إلهك وإله آبائك إبراهيم وإسماعيل وإسحاق إلهاً واحداً، فاطمأن قلبه على توحيدهم.","أعظم وصية يتركها الأب لأبنائه هي الثبات على التوحيد والإيمان."]
+                ]
+            ],
+            ["يُوسُفُ","يُوسُفُ عليه السلام","سيدنا يوسف عليه السلام","الصديق",
+                "يوسف بن يعقوب بن إسحاق بن إبراهيم عليهم السلام، الكريم ابن الكريم ابن الكريم ابن الكريم.",
+                "ابتُلي في كنعان ثم انتقل إلى مصر فصار عزيزها وأمين خزائنها ودعا أهلها إلى التوحيد.",
+                "آتاه الله علم تأويل الأحاديث وشطر الحسن، وعفا عن إخوته بعد تمكينه فجمع الله شمل أسرته في مصر.",
+                "﴿لَّقَدْ كَانَ فِي يُوسُفَ وَإِخْوَتِهِ آيَاتٌ لِّلسَّائِلِينَ﴾ [يوسف: ٧]",
+                [
+                    ["من غيابة الجب إلى العفة في قصر العزيز","ألقاه إخوته في البئر حسداً فالتقطته قافلة وباعوه في مصر، فلما راودته امرأة العزيز عن نفسه اعتصم بالله وقال: «معاذ الله إنه ربي أحسن مثواي» وآثر السجن على المعصية.","العفة ومخافة الله في الخلوات طريق العزة والتمكين."],
+                    ["تأويل رؤيا الملك والخروج إلى التمكين","رأى ملك مصر سبع بقرات سمان يأكلهن سبع عجاف، فعبرها يوسف بخطة اقتصادية حكيمة لإنقاذ البلاد من القحط، فأخرجه الملك من السجن وجعله على خزائن الأرض.","العلم والأمانة يرفعان صاحبهما من أضيق المحن إلى أعلى المناصب."],
+                    ["العفو عند المقدرة واجتماع الشمل","دخل إخوة يوسف عليه في مصر يطلبون الميرة فعرفهم وهم له منكرون، فلما كشف لهم عن نفسه لم يعاتبهم بل قال: «لا تثريب عليكم اليوم يغفر الله لكم» وجمع أبويه وإخوته في مصر.","العفو عند المقدرة شيمة الأنبياء وأصحاب النفوس الكبيرة."]
+                ]
+            ],
+            ["أَيُّوبُ","أَيُّوبُ عليه السلام","سيدنا أيوب عليه السلام","نبي الصبر",
+                "أيوب عليه السلام من ذرية إسحاق بن إبراهيم، ضرب الله به المثل الأعلى في الصبر والرضا.",
+                "عاش في أرض حوران بالشام، وكان ذا مال وأهل وولد، ثم ابتُلي في ماله وولده وجسده سنين طويلة.",
+                "صبر على البلاء ولم يفتر لسانه عن ذكر الله، فضرب الأرض برجله فأنبع الله له عيناً باردة شُفي بها وردّ الله له أهله ومثلهم معهم.",
+                "﴿إِنَّا وَجَدْنَاهُ صَابِرًا ۚ نِّعْمَ الْعَبْدُ ۖ إِنَّهُ أَوَّابٌ﴾ [ص: ٤٤]",
+                [
+                    ["الابتلاء العظيم واللسان الذاكر","فقد أيوب ماله وأولاده وأُصيب بمرض شديد في جسده سنوات طويلة، وظلت زوجته الصالحة تخدمه، ولم يقل إلا خيراً ولسانه رطب بذكر الله وشكره في السراء والضراء.","المؤمن الحقيقي يرضى بقضاء الله في المحن كما يشكره في النعم."],
+                    ["دعاء الكرب وعين الشفاء","نادى أيوب ربه متأدباً في الدعاء: «أني مسني الضر وأنت أرحم الراحمين»، فأمره الله أن يضرب الأرض برجله فنبعت عين ماء باردة فاغتسل وشرب فشُفي تماماً وردّ الله له أهله وماله مضاعفاً.","التأدب مع الله في الدعاء مفتاح كشف البلاء وتبديل الحال."]
+                ]
+            ],
+            ["شُعَيْبٌ","شُعَيْبٌ عليه السلام","سيدنا شعيب عليه السلام","خطيب الأنبياء",
+                "شعيب عليه السلام، لُقّب بخطيب الأنبياء لفصاحته وحسن بيانه وموعظته لقومه.",
+                "أُرسل إلى أهل مدين وأصحاب الأيكة (شمال غرب الجزيرة العربية) وكانوا يبخسون المكيال والميزان.",
+                "دعاهم إلى التوحيد والعدل في المعاملات وحذّرهم عذاب الله، فلما كذبوه أخذتهم الرجفة وعذاب يوم الظلة.",
+                "﴿وَإِلَىٰ مَدْيَنَ أَخَاهُمْ شُعَيْبًا ۗ قَالَ يَا قَوْمِ اعْبُدُوا اللَّهَ مَا لَكُم مِّنْ إِلَٰهٍ غَيْرُهُ﴾ [الأعراف: ٨٥]",
+                [
+                    ["الإصلاح الاقتصادي والوفاء بالميزان","دعا شعيب قومه إلى عبادة الله وإلى الأمانة في البيع والشراء وعدم تطفيف المكيال والميزان، وقال لهم: «إن أريد إلا الإصلاح ما استطعت وما توفيقي إلا بالله».","الدين ينظم عبادة الإنسان لله ومعاملاته المالية مع الناس بالعدل والأمانة."],
+                    ["عذاب يوم الظلة","سخر قوم مدين من شعيب وهددوه بالرجم والطرد، فأصابهم الله بحرّ شديد ثم أظلتهم سحابة ظنوها رحمة فأمطرت عليهم ناراً وأخذتهم الرجفة ونجا شعيب والمؤمنون.","الفساد المالي والاستهزاء بالناصحين يجلبان سخط الله."]
+                ]
+            ],
+            ["مُوسَى","مُوسَى عليه السلام","سيدنا موسى عليه السلام","كليم الله",
+                "موسى بن عمران من ذرية لاوي بن يعقوب عليه السلام، كليم الله وأحد أولي العزم من الرسل.",
+                "بُعث إلى فرعون وملئه في مصر، ثم قاد بني إسرائيل في سيناء والأرض المقدسة وأنزل الله عليه التوراة.",
+                "كلّمه الله تكليماً، وأيّده بالعصا واليد البيضاء، وفلق له البحر فنجّى بني إسرائيل وأغرق فرعون وجنوده.",
+                "﴿وَكَلَّمَ اللَّهُ مُوسَىٰ تَكْلِيمًا﴾ [النساء: ١٦٤]",
+                [
+                    ["في اليمّ وتربيته في قصر فرعون","كان فرعون يذبح أبناء بني إسرائيل، فأوحى الله إلى أم موسى أن تضعه في تابوت وتلقيه في النيل، فالتقطه آل فرعون وتربّى في قصر عدوه تحت رعاية الله وحفظه.","إذا أراد الله حفظ عبد سخّر له أعداءه ليرعوه."],
+                    ["مواجهة السحرة وإيمانهم بالحق","جمع فرعون أمهر السحرة ليبطلوا دعوة موسى، فألقوا حبالهم وعصيهم، ثم ألقى موسى عصاه فابتلعت ما صنعوا، فخرّ السحرة ساجدين مؤمنين برب العالمين رغم تهديد فرعون.","الحق يدمغ الباطل، والإيمان الصادق يملأ القلب شجاعة."],
+                    ["انفلاق البحر وهلاك فرعون","خرج موسى ببني إسرائيل ليلاً فتبعهم فرعون بجنوده حتى حوصروا أمام البحر، فقال موسى بيقين: «كلا إن معي ربي سيهدين»، فضرب البحر بعصاه فانفلق اثني عشر طريقاً يبساً وغرق فرعون.","اليقين بمعية الله يفتح طرق النجاة في أصعب اللحظات."]
+                ]
+            ],
+            ["هَارُونُ","هَارُونُ عليه السلام","سيدنا هارون عليه السلام","وزير موسى",
+                "هارون بن عمران، الأخ الأكبر لموسى عليه السلام وشريكه في الرسالة والدعوة إلى فرعون.",
+                "شارك موسى في دعوة فرعون بمصر وقيادة بني إسرائيل، وكان أفصح لساناً وألين جانباً.",
+                "استجاب الله دعاء موسى فجعله نبياً ووزيراً له يعاونه في تبليغ الرسالة وحماية التوحيد في بني إسرائيل.",
+                "﴿وَوَهَبْنَا لَهُ مِن رَّحْمَتِنَا أَخَاهُ هَارُونَ نَبِيًّا﴾ [مريم: ٥٣]",
+                [
+                    ["الأخ الصالح والوزير المعين","سأل موسى ربه أن يشد أزره بأخيه هارون لفصاحته، فاستجاب الله له وجعله نبياً شريكاً له في مواجهة فرعون وتبليغ الرسالة.","الأخ الصالح خير عون للإنسان على طاعة الله وحمل المسؤولية."],
+                    ["حرصه على وحدة الصف في فتنة السامري","لما ذهب موسى لميقات ربه صنع السامري عجلاً لبني إسرائيل فعبدوه، فنصحهم هارون وحذّرهم، وآثر الحفاظ على وحدة الصف حتى يعود موسى فيحسم الأمر.","الحكمة والرفق في معالجة الفتن يمنعان تمزق المجتمع."]
+                ]
+            ],
+            ["ذُو الكِفْلِ","ذُو الكِفْلِ عليه السلام","سيدنا ذو الكفل عليه السلام","الصابر الصالح",
+                "ذو الكفل عليه السلام، نبي كريم من أنبياء بني إسرائيل، سُمّي ذا الكفل لأنه تكفّل بالصيام والقيام والقضاء بالعدل فوفّى.",
+                "بُعث في بني إسرائيل في بلاد الشام يحكم بينهم بالعدل ويدعوهم إلى عبادة الله وحده.",
+                "عُرف بوفائه التام بعهوده وصبره العجيب وكظم غيظه حتى أثنى الله عليه في القرآن مع الصابرين.",
+                "﴿وَإِسْمَاعِيلَ وَإِدْرِيسَ وَذَا الْكِفْلِ ۖ كُلٌّ مِّنَ الصَّابِرِينَ﴾ [الأنبياء: ٨٥]",
+                [
+                    ["الوفاء بالكفالة والعدل بين الناس","تكفّل ذو الكفل أن يقضي بين الناس بالعدل ولا يغضب، وأن يصوم النهار ويقوم الليل، فحاول الشيطان استفزازه مراراً ليفسد صبره فلم يغضب ووفّى بعهده كاملاً.","الوفاء بالعهد وكظم الغيظ عند الاستفزاز من أعظم صفات الصالحين."]
+                ]
+            ],
+            ["دَاوُدُ","دَاوُدُ عليه السلام","سيدنا داود عليه السلام","نبي الله الملك",
+                "داود بن إيشا من سبط يهوذا بن يعقوب، جمع الله له بين النبوة والملك وأنزل عليه الزبور.",
+                "بُعث في بني إسرائيل في بيت المقدس وفلسطين، وقتل جالوت الجبار في شبابه.",
+                "ألآن الله له الحديد، وسخّر الجبال والطير يسبّحن معه لصوته النديّ في تلاوة الزبور، وآتاه الحكمة وفصل الخطاب.",
+                "﴿وَلَقَدْ آتَيْنَا دَاوُودَ مِنَّا فَضْلًا ۖ يَا جِبَالُ أَوِّبِي مَعَهُ وَالطَّيْرَ وَأَلَنَّا لَهُ الْحَدِيدَ﴾ [سبأ: ١٠]",
+                [
+                    ["شجاعته وقتله لجالوت الجبار","خرج داود شاباً صغيراً في جيش طالوت المؤمن، فتقدم لمبارزة جالوت الجبار المدجج بالسلاح فقتله بحجر مقلاعه بإذن الله، فكتب الله النصر للمؤمنين وآتاه الملك والحكمة.","النصر بالإيمان والشجاعة لا بكثرة العدد والعتاد."],
+                    ["تسبيح الجبال والطير والعمل باليد","كان داود إذا تلا الزبور بصوته الخاشع رجّعت الجبال والطير التسبيح معه، وألان الله له الحديد فكان يصنع الدروع ويأكل من عمل يده رغم أنه ملك.","الأكل من كسب اليد والتواضع لله يزيدان الملك رفعة وبركة."]
+                ]
+            ],
+            ["سُلَيْمَانُ","سُلَيْمَانُ عليه السلام","سيدنا سليمان عليه السلام","الملك النبي",
+                "سليمان بن داود عليهما السلام، ورث عن أبيه النبوة والملك وآتاه الله ملكاً لا ينبغي لأحد من بعده.",
+                "حكم في بيت المقدس وامتد ملكه ودعوته إلى سبأ في اليمن وغيرها بالدعوة إلى التوحيد.",
+                "علّمه الله منطق الطير والنمل، وسخّر له الريح والجن والشياطين يعملون بين يديه بإذن ربه.",
+                "﴿وَوَرِثَ سُلَيْمَانُ دَاوُودَ ۖ وَقَالَ يَا أَيُّهَا النَّاسُ عُلِّمْنَا مَنطِقَ الطَّيْرِ﴾ [النمل: ١٦]",
+                [
+                    ["وادي النمل وشكر نعمة الله","مرّ سليمان بجيشه من الجن والإنس والطير على وادي النمل، فسمع نملة تحذر قومها ألا يحطمنهم سليمان وجنوده وهم لا يشعرون، فتبسّم ضاحكاً وشكر الله على نعمه.","رحمة القوي بالضعيف وشكر الله عند تمام النعمة من شيم الأنبياء."],
+                    ["قصة الهدهد وملكة سبأ","تفقّد سليمان الطير فغاب الهدهد ثم جاء بنبأ مملكة سبأ في اليمن وعبادتهم للشمس، فأرسل إليهم سليمان كتاباً يدعوهم للإسلام، فجاءت الملكة بلقيس ورأت آيات الله فأسلمت لله رب العالمين.","تسخير الإمكانات والسلطان لنشر التوحيد والهداية في الأرض."]
+                ]
+            ],
+            ["إِلْيَاسُ","إِلْيَاسُ عليه السلام","سيدنا إلياس عليه السلام","نبي بعلبك",
+                "إلياس عليه السلام من ذرية هارون بن عمران، نبي مرسل من أنبياء بني إسرائيل.",
+                "بُعث إلى أهل بعلبك في بلاد الشام الذين تركوا عبادة الله وعبدوا صنماً يُسمى بعلاً.",
+                "دعاهم بقوة ويقين إلى ترك الشرك والعودة إلى الله أحسن الخالقين، فرفع الله ذكره في العالمين.",
+                "﴿وَإِنَّ إِلْيَاسَ لَمِنَ الْمُرْسَلِينَ * إِذْ قَالَ لِقَوْمِهِ أَلَا تَتَّقُونَ﴾ [الصافات: ١٢٣-١٢٤]",
+                [
+                    ["مواجهة عبادة الصنم بعل","رأى إلياس قومه يعبدون صنماً لا يضر ولا ينفع ويتركون خالقهم، فذكّرهم بعظمة الله أحسن الخالقين ورب آبائهم الأولين، فكذبوه وآذوه فصبر حتى أبقى الله عليه الثناء الحسن في الآخرين.","الثبات على التوحيد والدعوة إلى الله يخلّد ذكر العبد بالخير."]
+                ]
+            ],
+            ["اليَسَعُ","اليَسَعُ عليه السلام","سيدنا اليسع عليه السلام","خليفة إلياس",
+                "اليسع بن أخطوب من أنبياء بني إسرائيل، صحب نبي الله إلياس عليه السلام وخلفه في الدعوة.",
+                "قام بالدعوة إلى شريعة التوراة وتوحيد الله في بني إسرائيل ببلاد الشام بعد إلياس.",
+                "جاهد في تثبيت الإيمان بين قومه، وفضّله الله مع خيرة الأنبياء على العالمين.",
+                "﴿وَإِسْمَاعِيلَ وَالْيَسَعَ وَيُونُسَ وَلُوطًا ۚ وَكُلًّا فَضَّلْنَا عَلَى الْعَالَمِينَ﴾ [الأنعام: ٨٦]",
+                [
+                    ["مواصلة رسالة التوحيد والإصلاح","تعلّم اليسع على يد نبي الله إلياس وصحبه في دعوته، فلما انتقل إلياس حمل اليسع الراية من بعده يعلّم الناس التوراة ويثبّتهم على الحق.","تواصل الأجيال في حمل رسالة الخير يحفظ المجتمع من الضياع."]
+                ]
+            ],
+            ["يُونُسُ","يُونُسُ عليه السلام","سيدنا يونس عليه السلام","ذو النون",
+                "يونس بن متّى عليه السلام، ولقّبه القرآن بذي النون وصاحب الحوت.",
+                "أُرسل إلى أهل نينوى في شمال العراق (وكانوا أكثر من مئة ألف) فآمنوا جميعاً وكشف الله عنهم العذاب.",
+                "التقمه الحوت في البحر فسبّح الله في الظلمات: «لا إله إلا أنت سبحانك إني كنت من الظالمين» فنجّاه الله.",
+                "﴿وَذَا النُّونِ إِذ ذَّهَبَ مُغَاضِبًا فَظَنَّ أَن لَّن نَّقْدِرَ عَلَيْهِ فَنَادَىٰ فِي الظُّلُمَاتِ﴾ [الأنبياء: ٨٧]",
+                [
+                    ["التسبيح في بطن الحوت والنجاة","خرج يونس من قريته مغاضباً قبل أن يأذن الله له، فركب سفينة ووقعت القرعة عليه فأُلقي في البحر فالتقمه الحوت، فنادى الله في الظلمات بالتسبيح والاستغفار فأخرجه الله سالماً.","دعاء ذي النون «لا إله إلا أنت سبحانك إني كنت من الظالمين» مفتاح الفرج من كل كرب."],
+                    ["إيمان أهل نينوى جميعاً","لما رأى أهل نينوى نذر العذاب خرجوا إلى الله تائبين متضرعين بالبكاء والاستغفار، فكشف الله عنهم العذاب وعاد إليهم يونس يعلّمهم ويهديهم.","التوبة الصادقة الجماعية ترفع البلاء وتجلب رحمة الله."]
+                ]
+            ],
+            ["زَكَرِيَّا","زَكَرِيَّا عليه السلام","سيدنا زكريا عليه السلام","كافل مريم",
+                "زكريا عليه السلام من ذرية سليمان بن داود، نبي كريم وإمام المحراب في بيت المقدس.",
+                "دعا بني إسرائيل في بيت المقدس، وكفل السيدة مريم عليها السلام في المحراب.",
+                "رزقه الله الولد (يحيى) بعد أن بلغ من الكبر عتياً وكانت امرأته عاقراً استجابةً لدعائه الخفي الصادق.",
+                "﴿ذِكْرُ رَحْمَتِ رَبِّكَ عَبْدَهُ زَكَرِيَّا * إِذْ نَادَىٰ رَبَّهُ نِدَاءً خَفِيًّا﴾ [مريم: ٢-٣]",
+                [
+                    ["كفالته لمريم ورؤية رزق الله في المحراب","كفل زكريا السيدة مريم في بيت المقدس، فكان كلما دخل عليها المحراب وجد عندها فاكهة الصيف في الشتاء وفاكهة الشتاء في الصيف، فقالت هو من عند الله، فتحرك قلبه بالدعاء.","مشاهدة كرامات الله لعباده الصالحين تبعث الأمل والرجاء في القلب."],
+                    ["النداء الخفي وبشارة الولد على الكبر","دعا زكريا ربه في جوف المحراب نداءً خفياً وقد اشتعل رأسه شيباً: «رب هب لي من لدنك ذرية طيبة»، فبشّرته الملائكة وهو قائم يصلي بغلام اسمه يحيى.","لا يأس مع الدعاء الخفي الصادق مهما تعذرت الأسباب الدنيوية."]
+                ]
+            ],
+            ["يَحْيَى","يَحْيَى عليه السلام","سيدنا يحيى عليه السلام","السيد الحصور",
+                "يحيى بن زكريا عليهما السلام، سمّاه الله يحيى ولم يجعل له من قبل سميّاً.",
+                "بُعث في بيت المقدس وفلسطين يصدّق بكلمة الله (عيسى) ويدعو إلى التوبة والعمل بالتوراة.",
+                "آتاه الله الحكم صبياً، وكان سيّداً وحصوراً ونبياً من الصالحين، بارّاً بوالديه غير جبّار ولا عصيّ.",
+                "﴿يَا يَحْيَىٰ خُذِ الْكِتَابَ بِقُوَّةٍ ۖ وَآتَيْنَاهُ الْحُكْمَ صَبِيًّا﴾ [مريم: ١٢]",
+                [
+                    ["أخذ الكتاب بقوة منذ الصغر","نشأ يحيى على الجدّ في طلب العلم والعمل بالتوراة منذ طفولته، وكان كثير الخشية لله والبكاء من مخافته، بارّاً بوالديه رحيم القلب.","تربية الأبناء على كتاب الله منذ الصغر تصنع قادة صالحين."],
+                    ["ثباته على الحق أمام الظالمين","صدع يحيى بالحق في وجه حاكم زمانه ولم يخشَ في الله لومة لائم، فاستُشهد صابراً محتسباً في سبيل دين الله.","كلمة الحق أعز على المؤمن من حياته."]
+                ]
+            ],
+            ["عِيسَى","عِيسَى عليه السلام","سيدنا عيسى عليه السلام","المسيح وكلمة الله",
+                "عيسى بن مريم البتول عليها السلام، المسيح رسول الله وكلمته ألقاها إلى مريم وأحد أولي العزم.",
+                "بُعث إلى بني إسرائيل في فلسطين وأنزل الله عليه الإنجيل مصدقاً لما بين يديه من التوراة.",
+                "وُلد من غير أب بقدرة الله، وتكلم في المهد، وأبرأ الأكمه والأبرص وأحيا الموتى بإذن الله، ورفعه الله إليه.",
+                "﴿إِنَّمَا الْمَسِيحُ عِيسَى ابْنُ مَرْيَمَ رَسُولُ اللَّهِ وَكَلِمَتُهُ أَلْقَاهَا إِلَىٰ مَرْيَمَ﴾ [النساء: ١٧١]",
+                [
+                    ["المعجزة في المهد وتبرئة أمه مريم","وُلد عيسى من أم عذراء طاهرة بأمر الله «كن فيكون»، فلما أشارت إليه مريم أنطق الله الرضيع في المهد: «إني عبد الله آتاني الكتاب وجعلني نبياً» فبرّأ أمه وأقام الحجة.","قدرة الله المطلقة تخرق نواميس الكون لنصرة أوليائه الصادقين."],
+                    ["معجزات الشفاء ونزول المائدة","أجرى الله على يدي عيسى إبراء الأكمه والأبرص وإحياء الموتى بإذن الله، وأنزل مائدة من السماء استجابة لدعائه للحواريين، ثم نجّاه الله من مكر أعدائه ورفعه إليه حياً.","كل معجزة تقع في الكون فهي بإذن الله وقدرته وحده."]
+                ]
+            ],
+            ["مُحَمَّدٌ ﷺ","مُحَمَّدٌ ﷺ","سيدنا محمد صلى الله عليه وسلم","خاتم الأنبياء والمرسلين",
+                "محمد بن عبد الله بن عبد المطلب من ذرية إسماعيل بن إبراهيم، سيد ولد آدم وخاتم الأنبياء وأفضل أولي العزم.",
+                "بُعث في مكة المكرمة ثم هاجر إلى المدينة المنورة، أرسله الله رحمة للعالمين كافة إلى يوم القيامة.",
+                "أعظم معجزاته القرآن الكريم الخالد، والإسراء والمعراج، وانشقاق القمر، ونبع الماء من بين أصابعه، وإتمام مكارم الأخلاق.",
+                "﴿مَّا كَانَ مُحَمَّدٌ أَبَا أَحَدٍ مِّن رِّجَالِكُمْ وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾ [الأحزاب: ٤٠]",
+                [
+                    ["نزول الوحي في غار حراء","كان النبي ﷺ يتعبد في غار حراء بمكة، فنزل عليه جبريل عليه السلام بأول آيات القرآن: «اقرأ باسم ربك الذي خلق»، فثبّتته السيدة خديجة رضي الله عنها وبدأ تبليغ رسالة الإسلام للعالمين.","العلم والقراءة والتأمل بداية النور والهداية للبشرية."],
+                    ["معجزة الإسراء والمعراج وفرض الصلاة","أسرى الله بنبيه ليلاً من المسجد الحرام إلى المسجد الأقصى وصلى بالأنبياء إماماً، ثم عُرج به إلى السماوات العلا حيث فرض الله الصلوات الخمس رحمةً بأمته.","الصلاة معراج المؤمن وصلته الدائمة بربه في كل يوم."],
+                    ["الهجرة النبوية وفتح مكة والعفو العام","هاجر النبي ﷺ مع صاحبه أبي بكر إلى المدينة فأسس دولة الإسلام والمؤاخاة، ثم عاد إلى مكة فاتحاً منتصراً فعفا عن أهلها وقال: «اذهبوا فأنتم الطلقاء» فدخل الناس في دين الله أفواجاً.","الرحمة والعفو عند التمكين يفتحان القلوب قبل البلدان."]
+                ]
+            ]
+        ];
+
+        const PROPHETS = PROPHETS_RAW.map((item, idx) => ({
+            id: idx + 1,
+            wheelName: item[0],
+            fullName: item[1],
+            speechText: item[2],
+            title: item[3],
+            lineage: item[4],
+            people: item[5],
+            miracles: item[6],
+            quran: item[7],
+            stories: item[8].map(s => ({ title: s[0], body: s[1], lesson: s[2] })),
+            plain: (item[0] + ' ' + item[3] + ' ' + item[5] + ' ' + item[8].map(s => s[0]).join(' ')).replace(/[\u064B-\u065F]/g, '')
+        }));
+
+        // الحلقات الدائرية: الخارجية (13 نبياً: 0..12)، الداخلية (12 نبياً: 13..24)
+        const RINGS_CONFIG = [
+            { startIdx: 0,  count: 13, radius: 410, fontSize: 28 },
+            { startIdx: 13, count: 12, radius: 265, fontSize: 25 }
+        ];
+
+        let currentIndex = 24;
+        let currentPointerAngle = 0;
+        let isSpinning = false;
+        let soundEnabled = true;
+        let activeStoryIdx = -1;
+        let audioCtx = null;
+        let arabicVoice = null;
+        let toastTimer = null;
+        const itemGeometry = [];
+
+        function toArabicDigits(num) {
+            const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+            return String(num).replace(/\d/g, d => map[d]);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-banner');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function playSoftTick(freq = 520) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                }
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.085);
+            } catch (e) {}
+        }
+
+        function loadArabicVoice() {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                const voices = window.speechSynthesis.getVoices();
+                if (!voices || !voices.length) return;
+                arabicVoice = voices.find(v => v.lang === 'ar-SA') || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ar')) || null;
+            } catch (e) {}
+        }
+        if ('speechSynthesis' in window) {
+            loadArabicVoice();
+            window.speechSynthesis.onvoiceschanged = loadArabicVoice;
+        }
+
+        function stopSpeech() {
+            activeStoryIdx = -1;
+            document.querySelectorAll('.speaking-active').forEach(el => el.classList.remove('speaking-active'));
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
+        }
+
+        function speakText(text, triggerBtns = [], forceSpeak = false, storyIdx = -1) {
+            if (!soundEnabled && !forceSpeak) return;
+            if (!('speechSynthesis' in window)) {
+                playSoftTick(600);
+                if (forceSpeak) showToast('متصفحك لا يدعم النطق الصوتي التلقائي.');
+                return;
+            }
+            if (storyIdx !== -1 && activeStoryIdx === storyIdx && window.speechSynthesis.speaking) {
+                stopSpeech();
+                return;
+            }
+            try {
+                stopSpeech();
+                activeStoryIdx = storyIdx;
+                loadArabicVoice();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = arabicVoice ? arabicVoice.lang : 'ar-SA';
+                if (arabicVoice) u.voice = arabicVoice;
+                u.rate = storyIdx === -1 ? 0.88 : 0.92;
+                u.onstart = () => triggerBtns.forEach(b => b && b.classList.add('speaking-active'));
+                u.onend = () => { activeStoryIdx = -1; triggerBtns.forEach(b => b && b.classList.remove('speaking-active')); };
+                u.onerror = () => { activeStoryIdx = -1; triggerBtns.forEach(b => b && b.classList.remove('speaking-active')); };
+                window.speechSynthesis.speak(u);
+            } catch (e) {
+                playSoftTick(580);
+            }
+        }
+
+        function copyTextSafe(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        function buildWheel() {
+            const group = document.getElementById('prophets-ring-group');
+            if (!group) return;
+            const svgNS = 'http://www.w3.org/2000/svg';
+            RINGS_CONFIG.forEach((ring) => {
+                const step = 360 / ring.count;
+                for (let i = 0; i < ring.count; i++) {
+                    const idx = ring.startIdx + i;
+                    const p = PROPHETS[idx];
+                    if (!p) continue;
+                    const angleDeg = -90 + i * step;
+                    const rad = (angleDeg * Math.PI) / 180;
+                    const x = 500 + ring.radius * Math.cos(rad);
+                    const y = 500 + ring.radius * Math.sin(rad);
+                    const norm = ((angleDeg % 360) + 360) % 360;
+                    const rot = (norm > 15 && norm < 165) ? angleDeg - 90 : angleDeg + 90;
+
+                    const g = document.createElementNS(svgNS, 'g');
+                    g.setAttribute('class', 'prophet-node');
+
+                    const hit = document.createElementNS(svgNS, 'circle');
+                    hit.setAttribute('cx', x.toFixed(1));
+                    hit.setAttribute('cy', y.toFixed(1));
+                    hit.setAttribute('r', '34');
+                    hit.setAttribute('fill', 'transparent');
+                    g.appendChild(hit);
+
+                    const t = document.createElementNS(svgNS, 'text');
+                    t.setAttribute('x', x.toFixed(1));
+                    t.setAttribute('y', y.toFixed(1));
+                    t.setAttribute('text-anchor', 'middle');
+                    t.setAttribute('dominant-baseline', 'central');
+                    t.setAttribute('font-size', ring.fontSize);
+                    t.setAttribute('transform', `rotate(${rot.toFixed(1)}, ${x.toFixed(1)}, ${y.toFixed(1)})`);
+                    t.textContent = p.wheelName;
+                    g.appendChild(t);
+
+                    g.addEventListener('click', () => { if (!isSpinning) selectProphet(idx, true); });
+                    group.appendChild(g);
+                    itemGeometry[idx] = { angleDeg, radius: ring.radius, node: g };
+                }
+            });
+        }
+
+        function renderStoriesPanel(p) {
+            const panel = document.getElementById('tab-panel-stories');
+            if (!panel) return;
+            panel.innerHTML = p.stories.map((st, sIdx) => `
+                <article class="bg-white/5 rounded-2xl p-3.5 sm:p-4 border border-[#d4af37]/30 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-amiri text-lg sm:text-xl font-bold text-[#f5d061] leading-snug">
+                            ${toArabicDigits(sIdx + 1)}. ${st.title}
+                        </h3>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-story-speak="${sIdx}" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#d4af37]/20 hover:bg-[#d4af37]/35 border border-[#d4af37]/50 text-[#f5d061] text-xs font-bold transition active:scale-95">
+                                <span>🔊</span><span>استماع</span>
+                            </button>
+                            <button type="button" data-story-copy="${sIdx}" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-medium transition active:scale-95">
+                                <span>📋</span><span>نسخ</span>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-sm text-slate-100 leading-loose">${st.body}</p>
+                    <div class="p-2.5 rounded-xl bg-[#d4af37]/10 border border-[#d4af37]/25 text-xs sm:text-sm text-amber-100 leading-relaxed">
+                        <span class="font-bold text-[#f5d061]">✦ العبرة المستفادة: </span>${st.lesson}
+                    </div>
+                </article>
+            `).join('');
+
+            panel.querySelectorAll('[data-story-speak]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.getAttribute('data-story-speak'), 10);
+                    const st = p.stories[idx];
+                    if (st) speakText(`${st.title}. ${st.body}. العبرة المستفادة: ${st.lesson}`, [btn], true, idx);
+                });
+            });
+
+            panel.querySelectorAll('[data-story-copy]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.getAttribute('data-story-copy'), 10);
+                    const st = p.stories[idx];
+                    if (st) {
+                        const txt = `📜 من قصص الأنبياء (${p.fullName})\n\n✦ ${st.title}\n${st.body}\n\n💡 العبرة المستفادة:\n${st.lesson}\n\n— تطبيق الأنبياء والرسل | العلالي للبرمجة`;
+                        copyTextSafe(txt, 'تم نسخ القصة للمشاركة ✓');
+                    }
+                });
+            });
+        }
+
+        function switchModalTab(tabName) {
+            const isStories = tabName === 'stories';
+            const btnStories = document.getElementById('tab-btn-stories');
+            const btnBio = document.getElementById('tab-btn-bio');
+            const panelStories = document.getElementById('tab-panel-stories');
+            const panelBio = document.getElementById('tab-panel-bio');
+
+            btnStories.className = isStories
+                ? 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-[#b8860b] to-[#d4af37] text-[#0b1026] shadow transition'
+                : 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-[#f5d061] transition';
+            btnBio.className = !isStories
+                ? 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-[#b8860b] to-[#d4af37] text-[#0b1026] shadow transition'
+                : 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-[#f5d061] transition';
+
+            panelStories.classList.toggle('hidden', !isStories);
+            panelBio.classList.toggle('hidden', isStories);
+        }
+
+        function selectProphet(index, withSound = true, extraSpins = 0) {
+            const total = PROPHETS.length;
+            const idx = ((index % total) + total) % total;
+            currentIndex = idx;
+            const p = PROPHETS[idx];
+            const geom = itemGeometry[idx];
+            if (!p || !geom) return;
+
+            stopSpeech();
+            itemGeometry.forEach((g, i) => { if (g && g.node) g.node.classList.toggle('active', i === idx); });
+
+            const delta = ((geom.angleDeg - currentPointerAngle) % 360 + 540) % 360 - 180;
+            currentPointerAngle += delta + extraSpins * 360;
+
+            const tipX = 500 + (geom.radius - 32);
+            document.getElementById('pointer-beam').setAttribute('points', `500,492 ${tipX - 5},500 500,508`);
+            document.getElementById('pointer-core').setAttribute('x2', tipX);
+            document.getElementById('pointer-tip').setAttribute('cx', tipX);
+            document.getElementById('golden-pointer').style.transform = `rotate(${currentPointerAngle}deg)`;
+
+            const badge = `${toArabicDigits(p.id)} / ٢٥`;
+            document.getElementById('selected-name-display').textContent = p.fullName;
+            document.getElementById('selected-title-subtitle').textContent = `${p.title} (${toArabicDigits(p.stories.length)} قصص)`;
+            document.getElementById('selected-number-display').textContent = badge;
+            document.getElementById('selected-summary').textContent = p.miracles;
+
+            document.getElementById('modal-name-title').textContent = p.fullName;
+            document.getElementById('modal-badge').textContent = badge;
+            document.getElementById('modal-lineage').textContent = p.lineage;
+            document.getElementById('modal-people').textContent = p.people;
+            document.getElementById('modal-miracles').textContent = p.miracles;
+            document.getElementById('modal-quran').textContent = p.quran;
+            renderStoriesPanel(p);
+
+            if (withSound) {
+                playSoftTick(540);
+                speakText(p.speechText, [document.getElementById('speak-now-btn')], false, -1);
+            }
+        }
+
+        function spinRandomProphet() {
+            if (isSpinning) return;
+            isSpinning = true;
+            const pointer = document.getElementById('golden-pointer');
+            pointer.classList.add('spinning');
+            let r = Math.floor(Math.random() * PROPHETS.length);
+            if (r === currentIndex) r = (r + 7) % PROPHETS.length;
+            playSoftTick(420);
+            selectProphet(r, false, 2);
+            setTimeout(() => {
+                pointer.classList.remove('spinning');
+                isSpinning = false;
+                playSoftTick(680);
+                speakText(PROPHETS[currentIndex].speechText, [document.getElementById('speak-now-btn')], false, -1);
+            }, 2350);
+        }
+
+        function initApp() {
+            const sf = document.getElementById('starfield');
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < 60; i++) {
+                const s = document.createElement('div');
+                s.className = 'star';
+                const sz = (Math.random() * 2 + 1).toFixed(1) + 'px';
+                s.style.width = sz; s.style.height = sz;
+                s.style.left = (Math.random() * 100).toFixed(1) + '%';
+                s.style.top = (Math.random() * 100).toFixed(1) + '%';
+                s.style.setProperty('--d', (Math.random() * 4 + 2.5).toFixed(1) + 's');
+                frag.appendChild(s);
+            }
+            sf.appendChild(frag);
+
+            buildWheel();
+            selectProphet(24, false);
+
+            document.getElementById('prev-btn').addEventListener('click', () => { if (!isSpinning) selectProphet(currentIndex - 1, true); });
+            document.getElementById('next-btn').addEventListener('click', () => { if (!isSpinning) selectProphet(currentIndex + 1, true); });
+            document.getElementById('speak-now-btn').addEventListener('click', () => speakText(PROPHETS[currentIndex].speechText, [document.getElementById('speak-now-btn')], true, -1));
+            document.getElementById('random-btn').addEventListener('click', spinRandomProphet);
+            document.getElementById('center-quran-btn').addEventListener('click', spinRandomProphet);
+
+            document.getElementById('sound-toggle').addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+                document.getElementById('sound-label').textContent = soundEnabled ? 'الصوت: مفعّل' : 'الصوت: مكتوم';
+                if (soundEnabled) {
+                    showToast('تم تفعيل النطق الصوتي');
+                    speakText(PROPHETS[currentIndex].speechText, [document.getElementById('speak-now-btn')], false, -1);
+                } else {
+                    stopSpeech();
+                    showToast('تم كتم الصوت');
+                }
+            });
+
+            const prophetModal = document.getElementById('prophet-modal');
+            function openModalOnTab(tabName) {
+                playSoftTick(560);
+                switchModalTab(tabName);
+                prophetModal.classList.remove('hidden');
+            }
+            document.getElementById('open-stories-modal-btn').addEventListener('click', () => openModalOnTab('stories'));
+            document.getElementById('open-bio-modal-btn').addEventListener('click', () => openModalOnTab('bio'));
+            document.getElementById('tab-btn-stories').addEventListener('click', () => switchModalTab('stories'));
+            document.getElementById('tab-btn-bio').addEventListener('click', () => switchModalTab('bio'));
+
+            document.getElementById('close-prophet-modal').addEventListener('click', () => { stopSpeech(); prophetModal.classList.add('hidden'); });
+            prophetModal.addEventListener('click', (e) => { if (e.target === prophetModal) { stopSpeech(); prophetModal.classList.add('hidden'); } });
+            document.getElementById('modal-speak-btn').addEventListener('click', () => speakText(PROPHETS[currentIndex].speechText, [document.getElementById('modal-speak-btn')], true, -1));
+            document.getElementById('modal-prev-btn').addEventListener('click', () => selectProphet(currentIndex - 1, true));
+            document.getElementById('modal-next-btn').addEventListener('click', () => selectProphet(currentIndex + 1, true));
+
+            document.getElementById('copy-bio-btn').addEventListener('click', () => {
+                const p = PROPHETS[currentIndex];
+                const storiesTxt = p.stories.map((s, i) => `${toArabicDigits(i + 1)}. ${s.title}:\n${s.body}\n• العبرة: ${s.lesson}`).join('\n\n');
+                const txt = `✨ نبي الله: ${p.fullName} (${p.title}) — [${toArabicDigits(p.id)} / ٢٥]\n\n📖 السيرة والبطاقة:\n• النسب: ${p.lineage}\n• القوم: ${p.people}\n• المعجزات: ${p.miracles}\n• الشاهد: ${p.quran}\n\n📜 القصص والمواقف:\n${storiesTxt}\n\n— تطبيق الأنبياء والرسل | العلالي للبرمجة`;
+                copyTextSafe(txt, 'تم نسخ السيرة والقصص للمشاركة ✓');
+            });
+
+            document.getElementById('fullscreen-toggle').addEventListener('click', async () => {
+                try {
+                    const el = document.documentElement;
+                    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+                    if (!isFs) {
+                        if (el.requestFullscreen) await el.requestFullscreen();
+                        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+                        else showToast('للتشغيل بملء الشاشة على آيفون، أضف الصفحة للشاشة الرئيسية.');
+                    } else {
+                        if (document.exitFullscreen) await document.exitFullscreen();
+                        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+                    }
+                } catch (e) { showToast('أضف الصفحة للشاشة الرئيسية لتعمل بملء الشاشة.'); }
+            });
+            document.addEventListener('fullscreenchange', () => {
+                const isFs = !!document.fullscreenElement;
+                document.getElementById('fs-enter-icon').classList.toggle('hidden', isFs);
+                document.getElementById('fs-exit-icon').classList.toggle('hidden', !isFs);
+            });
+
+            const searchModal = document.getElementById('search-modal');
+            const searchInput = document.getElementById('search-input');
+            const searchResults = document.getElementById('search-results');
+
+            function renderSearch(q = '') {
+                const clean = q.trim().replace(/[\u064B-\u065F]/g, '');
+                const list = PROPHETS.map((it, i) => ({ ...it, i })).filter(it =>
+                    !clean || it.plain.includes(clean) || it.miracles.includes(clean) || String(it.id) === clean || toArabicDigits(it.id) === clean
+                );
+                if (!list.length) {
+                    searchResults.innerHTML = `<div class="p-4 text-xs text-slate-400 text-center">لا توجد نتائج مطابقة</div>`;
+                    return;
+                }
+                searchResults.innerHTML = list.map(m => `
+                    <button type="button" data-i="${m.i}" class="w-full px-4 py-2.5 text-right flex items-center justify-between hover:bg-[#d4af37]/20 transition">
+                        <div>
+                            <div class="font-amiri text-lg text-[#f5d061]">${m.fullName}</div>
+                            <div class="text-[11px] text-slate-400 line-clamp-1">${m.title} — ${toArabicDigits(m.stories.length)} قصص</div>
+                        </div>
+                        <span class="text-xs text-slate-400 shrink-0 mr-2">${toArabicDigits(m.id)} / ٢٥</span>
+                    </button>
+                `).join('');
+                searchResults.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+                    selectProphet(parseInt(b.getAttribute('data-i'), 10), true);
+                    searchModal.classList.add('hidden');
+                }));
+            }
+            document.getElementById('open-search-btn').addEventListener('click', () => {
+                searchInput.value = ''; renderSearch(''); searchModal.classList.remove('hidden');
+                setTimeout(() => searchInput.focus(), 50);
+            });
+            document.getElementById('close-search-modal').addEventListener('click', () => searchModal.classList.add('hidden'));
+            searchModal.addEventListener('click', (e) => { if (e.target === searchModal) searchModal.classList.add('hidden'); });
+            searchInput.addEventListener('input', (e) => renderSearch(e.target.value));
+
+            let tx = 0;
+            const wc = document.getElementById('wheel-container');
+            wc.addEventListener('touchstart', (e) => { tx = e.changedTouches[0].screenX; }, { passive: true });
+            wc.addEventListener('touchend', (e) => {
+                if (isSpinning) return;
+                const d = e.changedTouches[0].screenX - tx;
+                if (Math.abs(d) > 45) selectProphet(d > 0 ? currentIndex - 1 : currentIndex + 1, true);
+            }, { passive: true });
+            document.addEventListener('keydown', (e) => {
+                if (!searchModal.classList.contains('hidden')) return;
+                if (e.key === 'Escape' && !prophetModal.classList.contains('hidden')) { stopSpeech(); prophetModal.classList.add('hidden'); return; }
+                if (e.key === 'ArrowLeft') selectProphet(currentIndex + 1, true);
+                if (e.key === 'ArrowRight') selectProphet(currentIndex - 1, true);
+            });
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+        else initApp();
+    </script>
+</body>
+</html>
